@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Sangram Haladkar, Data & Backend Engineer. A playable portfolio of data pipelines built on Azure, AWS and GCP.">
+<meta property="og:title" content="Sangram Haladkar · Pipeline Quest">
+<meta property="og:description" content="Data & Backend Engineer. Play through my career as boss battles, or switch to recruiter view.">
+<meta property="og:type" content="website">
+<title>Sangram's Pipeline Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+body { margin: 0; }
+img { max-width: 100%; }
+[hidden] { display: none !important; }
+/* Layout: a 16-bit adventure. Sticky HUD, title screen, world map of career levels with boss battles, skill tree, quest deep-dives, plain-text codex. Deliberately single dark theme (night-time game world). */
+:root {
+  --ink: #0d1221;
+  --ink-2: #131a2f;
+  --panel: #19223e;
+  --panel-2: #212c4f;
+  --line: #2f3b68;
+  --fg: #e9edf9;
+  --muted: #9ea9cc;
+  --gold: #f4b740;
+  --gold-ink: #2a1c03;
+  --hp: #ef5f64;
+  --mana: #45d4bb;
+  --warn: #f08c3a;
+  --display: 'Pixelify Sans', 'Courier New', monospace;
+  --body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --px: 3px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+body {
+  background:
+    radial-gradient(ellipse at 20% -10%, rgba(69, 212, 187, .08), transparent 55%),
+    radial-gradient(ellipse at 90% 10%, rgba(244, 183, 64, .07), transparent 50%),
+    var(--ink);
+  color: var(--fg);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--ink-2); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.15; text-wrap: balance; margin: 0; letter-spacing: .01em; }
+h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); }
+h3 { font-size: 1.3rem; }
+p { margin: 0; }
+a { color: var(--gold); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.eyebrow { font-family: var(--mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--mana); }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* pixel borders */
+.pixel-box {
+  background: var(--panel);
+  border: var(--px) solid var(--line);
+  box-shadow: 0 0 0 var(--px) var(--ink), 6px 6px 0 0 rgba(0,0,0,.35);
+}
+.btn {
+  font-family: var(--display); font-size: 1.05rem; font-weight: 600; letter-spacing: .02em;
+  border: var(--px) solid var(--gold); background: var(--gold); color: var(--gold-ink);
+  padding: .6rem 1.1rem; cursor: pointer; box-shadow: 4px 4px 0 0 #000;
+  transition: transform .08s, box-shadow .08s;
+}
+.btn:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 0 #000; }
+.btn:active { transform: translate(3px,3px); box-shadow: 1px 1px 0 0 #000; }
+.btn.ghost { background: transparent; color: var(--gold); }
+.btn.small { font-size: .9rem; padding: .35rem .7rem; box-shadow: 3px 3px 0 0 #000; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+
+/* HUD */
+.hud { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--ink-2); border-bottom: var(--px) solid var(--line); }
+.hud .wrap { display: flex; align-items: center; gap: 1rem; padding-block: .55rem; flex-wrap: wrap; }
+.hud-name { font-family: var(--display); font-size: 1.1rem; font-weight: 700; white-space: nowrap; }
+.hud-name span { color: var(--gold); }
+.hud-xp { display: flex; align-items: center; gap: .5rem; font-family: var(--mono); font-size: .72rem; color: var(--muted); flex: 1 1 180px; min-width: 0; }
+.bar { flex: 1; height: 10px; background: var(--ink); border: 2px solid var(--line); position: relative; min-width: 60px; }
+.bar > i { position: absolute; inset: 0 auto 0 0; background: var(--gold); transition: width .5s steps(8); }
+.hud nav { display: flex; gap: .2rem; flex-wrap: wrap; }
+.hud nav a { font-family: var(--mono); font-size: .78rem; color: var(--fg); text-decoration: none; padding: .25rem .5rem; }
+.hud nav a:hover { color: var(--gold); }
+.toggle { font-family: var(--mono); font-size: .75rem; background: transparent; color: var(--mana); border: 2px solid var(--mana); padding: .3rem .6rem; cursor: pointer; }
+.toggle[aria-pressed="true"] { background: var(--mana); color: var(--ink); }
+
+main { display: flex; flex-direction: column; }
+section { padding-block: 4.5rem; }
+section + section { border-top: var(--px) dashed var(--line); }
+.sec-head { display: grid; gap: .6rem; margin-bottom: 2rem; max-width: 62ch; }
+
+/* Title screen */
+.title { padding-block: 3.5rem 4rem; }
+.title-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 2.5rem; align-items: center; }
+.title-grid > * { min-width: 0; }
+.game-name { font-family: var(--mono); font-size: .8rem; letter-spacing: .3em; color: var(--gold); text-transform: uppercase; display: flex; align-items: center; gap: .6rem; }
+.game-name::before { content: ""; width: 10px; height: 10px; background: var(--gold); animation: blink 1.1s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.title h1 { font-size: clamp(2.6rem, 7vw, 4.8rem); margin-block: .8rem .4rem; text-shadow: 4px 4px 0 #000; }
+.title h1 .cls { display: block; font-size: .42em; color: var(--mana); text-shadow: 3px 3px 0 #000; margin-top: .4rem; }
+.lede { font-size: 1.1rem; max-width: 56ch; color: #d3d9ee; margin-block: 1rem 1.6rem; }
+.cta-row { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+.press { font-family: var(--display); color: var(--muted); font-size: .95rem; animation: blink 1.4s steps(2) infinite; }
+
+.char-card { padding: 1.4rem; display: grid; gap: 1.1rem; }
+.char-top { display: flex; gap: 1.2rem; align-items: center; }
+.sprite { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.hero-sprite { width: 112px; height: 112px; flex: none; animation: bob 1.2s steps(2) infinite; background: var(--ink); border: var(--px) solid var(--line); padding: 4px; box-sizing: content-box; }
+@keyframes bob { 50% { transform: translateY(-4px); } }
+.char-id h3 { font-size: 1.25rem; }
+.char-id p { font-family: var(--mono); font-size: .78rem; color: var(--muted); }
+.stats { display: grid; gap: .45rem; margin: 0; }
+.stats div { display: grid; grid-template-columns: 9.5rem 1fr; gap: .6rem; font-size: .92rem; align-items: baseline; }
+.stats dt { font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.stats dd { margin: 0; }
+.stats dd b { color: var(--gold); font-weight: 600; }
+
+/* World map */
+.map { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+.map::before { content: ""; position: absolute; left: 10%; right: 10%; top: 38px; border-top: 4px dashed var(--line); z-index: 0; }
+.node { position: relative; z-index: 1; display: grid; justify-items: center; text-align: center; gap: .35rem; background: none; border: 0; color: var(--fg); cursor: pointer; padding: .3rem; font: inherit; }
+.node .pin { width: 76px; height: 76px; display: grid; place-items: center; font-family: var(--display); font-size: 1.6rem; font-weight: 700; background: var(--panel); border: var(--px) solid var(--line); box-shadow: 4px 4px 0 #000; transition: transform .12s; position: relative; }
+.node:hover .pin { transform: translateY(-3px); }
+.node[aria-selected="true"] .pin { border-color: var(--gold); color: var(--gold); background: var(--panel-2); }
+.node.cleared .pin::after { content: "✓"; position: absolute; top: -12px; right: -12px; width: 24px; height: 24px; background: var(--mana); color: var(--ink); font-size: .9rem; display: grid; place-items: center; border: 2px solid var(--ink); }
+.node.lit .pin { border-color: var(--mana); box-shadow: 0 0 0 3px rgba(69,212,187,.35), 4px 4px 0 #000; }
+.node.dim { opacity: .35; }
+.node .zone { font-family: var(--display); font-size: 1.02rem; font-weight: 600; line-height: 1.2; }
+.node .when { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+.node .now { font-family: var(--mono); font-size: .65rem; letter-spacing: .12em; background: var(--hp); color: #fff; padding: 0 .35rem; }
+
+.level { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.5rem; }
+.lvl-info { padding: 1.5rem; display: grid; gap: 1rem; align-content: start; }
+.lvl-info .role { font-size: 1.02rem; font-weight: 600; }
+.lvl-info .co { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.chip { font-family: var(--mono); font-size: .72rem; padding: .15rem .5rem; border: 2px solid var(--line); color: #cfd6ee; background: var(--ink-2); }
+.loot { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem; }
+.loot div { background: var(--ink-2); border: 2px solid var(--gold); padding: .6rem .7rem; }
+.loot b { display: block; font-family: var(--display); font-size: 1.35rem; color: var(--gold); line-height: 1.1; }
+.loot span { font-size: .8rem; color: var(--muted); }
+.loot.locked div { border-color: var(--line); }
+.loot.locked b { color: var(--line); }
+
+.arena { padding: 1.3rem; display: grid; gap: 1rem; }
+.stage { position: relative; display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; padding: 1rem 1.2rem .6rem; background:
+  linear-gradient(to top, #1d2a2a 0 18px, transparent 18px),
+  repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 2px, transparent 2px 24px),
+  var(--ink); border: 2px solid var(--line); min-height: 170px; overflow: hidden; }
+.fighter { display: grid; justify-items: center; gap: .3rem; position: relative; }
+.fighter canvas { width: 96px; height: 96px; }
+.fighter .tag { font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.boss-side { flex: 1; display: grid; justify-items: end; gap: .4rem; min-width: 0; }
+.boss-name { font-family: var(--display); font-size: 1.1rem; font-weight: 600; text-align: right; color: var(--hp); }
+.hpbar { width: min(220px, 100%); height: 12px; background: #2a1013; border: 2px solid #000; position: relative; }
+.hpbar i { position: absolute; inset: 0 auto 0 0; background: var(--hp); transition: width .45s steps(10); }
+.hp-label { font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.shake { animation: shake .35s steps(4); }
+@keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+.defeated canvas { animation: fade 0.8s steps(5) forwards; }
+@keyframes fade { to { opacity: .12; transform: translateY(12px) rotate(8deg); } }
+.float { position: absolute; font-family: var(--display); font-size: 1.4rem; font-weight: 700; color: var(--gold); text-shadow: 2px 2px 0 #000; pointer-events: none; animation: rise .9s ease-out forwards; }
+.float.miss { color: var(--muted); }
+@keyframes rise { from { transform: translateY(0); opacity: 1; } to { transform: translateY(-46px); opacity: 0; } }
+.taunt { font-family: var(--mono); font-size: .8rem; color: #ffc9cb; background: #2a1013; border: 2px solid #4a1d22; padding: .45rem .6rem; }
+.moves-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; }
+.move { text-align: left; font: inherit; color: var(--fg); background: var(--ink-2); border: 2px solid var(--line); padding: .45rem .6rem; cursor: pointer; display: grid; gap: .05rem; transition: border-color .1s, transform .08s; }
+.move:hover:not([disabled]) { border-color: var(--gold); transform: translateY(-1px); }
+.move .mname { font-family: var(--display); font-size: 1rem; font-weight: 600; }
+.move .mmeta { font-family: var(--mono); font-size: .68rem; color: var(--muted); }
+.move[disabled] { opacity: .4; cursor: default; }
+.move.used-hit { border-color: var(--mana); }
+.move.used-miss { border-color: #4a1d22; }
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; max-height: 260px; overflow: auto; }
+.log li { font-size: .9rem; padding: .5rem .7rem; background: var(--ink-2); border-left: 4px solid var(--mana); }
+.log li.miss { border-left-color: var(--hp); color: #d7c3c5; }
+.log li.win { border-left-color: var(--gold); font-family: var(--display); font-size: 1.05rem; color: var(--gold); }
+.log li b { font-family: var(--display); font-weight: 600; color: var(--mana); margin-right: .35rem; }
+.log li.miss b { color: var(--hp); }
+.log .empty { border-left-color: var(--line); color: var(--muted); font-family: var(--mono); font-size: .8rem; }
+
+/* Skill tree */
+.tree { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
+.branch { padding: 1.1rem; display: grid; gap: .7rem; align-content: start; }
+.branch h3 { font-size: 1.1rem; display: flex; align-items: center; gap: .5rem; }
+.branch h3::before { content: ""; width: 12px; height: 12px; background: var(--b, var(--gold)); flex: none; }
+.skills { display: flex; flex-wrap: wrap; gap: .4rem; }
+.skill { font-family: var(--mono); font-size: .78rem; color: var(--fg); background: var(--ink-2); border: 2px solid var(--line); padding: .25rem .55rem; cursor: pointer; display: inline-flex; gap: .4rem; align-items: center; }
+.skill:hover { border-color: var(--b, var(--gold)); }
+.skill[aria-pressed="true"] { background: var(--b, var(--gold)); color: var(--ink); border-color: var(--b, var(--gold)); }
+.skill .pips { display: inline-flex; gap: 2px; }
+.skill .pips i { width: 5px; height: 5px; background: currentColor; opacity: .85; }
+.skill-readout { margin-top: 1.2rem; padding: .9rem 1.1rem; font-family: var(--mono); font-size: .85rem; color: var(--muted); border: 2px dashed var(--line); min-height: 3.2rem; }
+.skill-readout b { color: var(--gold); font-weight: 500; }
+
+/* Quests */
+.quests { display: grid; gap: 1.6rem; }
+.quest { padding: 1.5rem; display: grid; gap: 1.2rem; }
+.quest-head { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: start; }
+.quest-head > div { min-width: 0; display: grid; gap: .35rem; }
+.rank { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--ink); background: var(--gold); padding: .15rem .5rem; align-self: start; white-space: nowrap; }
+.quest-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; }
+.quest-body h4 { font-family: var(--mono); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--mana); margin: 0 0 .35rem; font-weight: 500; }
+.quest-body ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; }
+.quest-body p, .quest-body li { font-size: .95rem; }
+.qtext { display: grid; gap: 1rem; }
+.pipe-wrap { display: grid; gap: .8rem; }
+.pipe { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.st { position: relative; font-family: var(--mono); font-size: .74rem; line-height: 1.3; padding: .45rem .55rem; background: var(--ink-2); border: 2px solid var(--line); max-width: 150px; transition: border-color .15s, background .15s; }
+.st small { display: block; color: var(--muted); font-size: .64rem; }
+.arrow { color: var(--line); font-family: var(--mono); font-size: .8rem; }
+.st.ok { border-color: var(--mana); background: #12302e; }
+.st.fail { border-color: var(--hp); background: #351419; }
+.st.warn { border-color: var(--warn); background: #33220f; }
+.st.cur::before { content: ""; position: absolute; top: -7px; left: -7px; width: 10px; height: 10px; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.side-path { display: flex; align-items: center; gap: .5rem; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.scen { display: flex; flex-wrap: wrap; gap: .5rem; }
+.qlog { list-style: none; margin: 0; padding: .7rem .8rem; background: var(--ink); border: 2px solid var(--line); font-family: var(--mono); font-size: .78rem; display: grid; gap: .25rem; min-height: 5.2rem; max-height: 220px; overflow: auto; }
+.qlog li::before { content: "> "; color: var(--muted); }
+.qlog li.ok { color: var(--mana); }
+.qlog li.fail { color: var(--hp); }
+.qlog li.warn { color: var(--warn); }
+.qlog li.end { color: var(--gold); }
+.race { display: grid; gap: .4rem; font-family: var(--mono); font-size: .74rem; }
+.race div { display: grid; grid-template-columns: 5.5rem 1fr 4.5rem; gap: .5rem; align-items: center; }
+.race .bar i { transition: width 1.4s linear; }
+.race .manual i { background: var(--hp); }
+.race .auto i { background: var(--mana); }
+
+/* Contact */
+.contact { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); gap: 1.5rem; align-items: start; }
+.contact .pixel-box { padding: 1.4rem; display: grid; gap: .8rem; }
+.line-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; font-family: var(--mono); font-size: .9rem; }
+.line-row .k { color: var(--muted); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; width: 5.5rem; }
+.line-row a, .line-row .v { word-break: break-all; }
+.copy-ok { color: var(--mana); font-size: .75rem; }
+
+/* Codex (plain résumé) */
+.codex-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 2rem; }
+.job { display: grid; gap: .4rem; padding-block: 1.1rem; border-bottom: 2px solid var(--line); }
+.job:first-child { padding-top: 0; }
+.job-top { display: flex; justify-content: space-between; gap: .4rem 1rem; flex-wrap: wrap; }
+.job-top h3 { font-family: var(--body); font-size: 1.05rem; font-weight: 600; }
+.job-top span { font-family: var(--mono); font-size: .8rem; color: var(--muted); }
+.job ul { margin: .2rem 0 0; padding-left: 1.1rem; display: grid; gap: .3rem; font-size: .93rem; }
+.codex aside { display: grid; gap: 1.4rem; align-content: start; }
+.codex aside h3 { font-family: var(--mono); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; color: var(--mana); font-weight: 500; margin-bottom: .5rem; }
+.codex aside p { font-size: .92rem; }
+.summary { max-width: 70ch; font-size: 1.02rem; margin-bottom: 2rem; color: #d3d9ee; }
+
+footer { padding-block: 2rem 3rem; font-family: var(--mono); font-size: .75rem; color: var(--muted); border-top: var(--px) dashed var(--line); }
+
+/* Recruiter mode */
+body.recruiter .game-only { display: none; }
+body.recruiter #codex { order: -1; border-top: 0; }
+body.recruiter #contact { order: 0; }
+.recruiter-note { display: none; }
+body.recruiter .recruiter-note { display: block; }
+
+@media (max-width: 860px) {
+  .title-grid, .level, .quest-body, .contact, .codex-grid { grid-template-columns: 1fr; }
+  .map { grid-template-columns: repeat(2, 1fr); row-gap: 1.6rem; }
+  .map::before { display: none; }
+}
+@media (max-width: 520px) {
+  section { padding-block: 3rem; }
+  .hud nav { display: none; }
+  .stats div { grid-template-columns: 1fr; gap: 0; }
+  .fighter canvas { width: 72px; height: 72px; }
+  .char-top { flex-direction: column; align-items: flex-start; }
+  .race div { grid-template-columns: 4.5rem 1fr 3.8rem; }
+}
+</style>
+</head>
+<body>
+<header class="hud">
+  <div class="wrap">
+    <div class="hud-name">SANGRAM <span>LV 5+</span></div>
+    <div class="hud-xp game-only" aria-live="polite">
+      <span>BOSSES</span>
+      <div class="bar" aria-hidden="true"><i id="xpFill" style="width:0%"></i></div>
+      <span id="xpText" class="num">0/4</span>
+    </div>
+    <nav aria-label="Sections">
+      <a href="#map" class="game-only">Map</a>
+      <a href="#skills" class="game-only">Skills</a>
+      <a href="#quests" class="game-only">Quests</a>
+      <a href="#codex">Résumé</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <button class="toggle" id="modeToggle" aria-pressed="false">Recruiter view</button>
+  </div>
+</header>
+
+<main>
+  <!-- TITLE SCREEN -->
+  <section class="title game-only" id="top">
+    <div class="wrap title-grid">
+      <div>
+        <div class="game-name">Pipeline Quest</div>
+        <h1>Sangram Haladkar<span class="cls">Data &amp; Backend Engineer</span></h1>
+        <p class="lede">I build the data pipelines that carry India's trade agreements. My platforms move Certificates of Origin between customs agencies for 150,000+ importers and exporters, on serverless, event-driven Azure. Before that, I spent five years shipping data platforms across Azure, AWS and GCP. Every level below is a real problem I solved.</p>
+        <div class="cta-row">
+          <button class="btn" id="startBtn">Start the quest ▸</button>
+          <button class="btn ghost" id="skipBtn">Skip to résumé</button>
+          <span class="press" aria-hidden="true">PRESS START</span>
+        </div>
+      </div>
+      <div class="char-card pixel-box">
+        <div class="char-top">
+          <canvas class="sprite hero-sprite" id="heroSprite" width="16" height="16" aria-label="Pixel-art hero sprite" role="img"></canvas>
+          <div class="char-id">
+            <div class="eyebrow">Player 1</div>
+            <h3>Sangram</h3>
+            <p>Class: Pipeline Architect</p>
+          </div>
+        </div>
+        <dl class="stats">
+          <div><dt>Experience</dt><dd><b>5+ years</b> of XP</dd></div>
+          <div><dt>Realms</dt><dd>Azure · AWS · Google Cloud</dd></div>
+          <div><dt>Main weapon</dt><dd>Python, PySpark, serverless</dd></div>
+          <div><dt>Users served</dt><dd><b>1.5 lakh</b> importers &amp; exporters</dd></div>
+          <div><dt>Current quest</dt><dd>India–NZ FTA platform · Infosys</dd></div>
+          <div><dt>Origin story</dt><dd>B.E. Mechanical, Mumbai University (2021)</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <!-- WORLD MAP + BATTLES -->
+  <section id="map" class="game-only">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">World map · Professional experience</div>
+        <h2>Four levels, four bosses</h2>
+        <p class="muted">Each level is a role, in order. Pick one, then fight its boss with the moves I used in real life. One move in every fight is a trap. Can you spot it?</p>
+      </div>
+      <div class="map" id="mapNodes" role="tablist" aria-label="Career levels"></div>
+      <div id="levelPanel"></div>
+    </div>
+  </section>
+
+  <!-- SKILL TREE -->
+  <section id="skills" class="game-only">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">Skill tree</div>
+        <h2>Abilities unlocked</h2>
+        <p class="muted">Pips show how many levels each skill was used in. Pick a skill to light up those levels on the world map.</p>
+      </div>
+      <div class="tree" id="tree"></div>
+      <div class="skill-readout" id="skillReadout" aria-live="polite">Pick a skill to see where it was used.</div>
+    </div>
+  </section>
+
+  <!-- QUESTS -->
+  <section id="quests" class="game-only">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">Legendary quests · Featured projects</div>
+        <h2>Three pipelines, end to end</h2>
+        <p class="muted">Deep dives into three data platforms I built. Send traffic through each one, including the failure cases, and watch where it goes.</p>
+      </div>
+      <div class="quests" id="questList"></div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section id="contact">
+    <div class="wrap contact">
+      <div class="sec-head" style="margin:0">
+        <div class="eyebrow">Party up</div>
+        <h2>Need a data engineer for your next boss fight?</h2>
+        <p class="muted">I'm happy to talk about data engineering, event-driven platforms and secure data exchange at scale.</p>
+      </div>
+      <div class="pixel-box">
+        <div class="line-row"><span class="k">Email</span><span class="v" id="emailText">sangramhaladkar007@gmail.com</span><button class="btn small ghost" id="copyEmail">Copy</button><span class="copy-ok" id="copyMsg" aria-live="polite"></span></div>
+        <div class="line-row"><span class="k">LinkedIn</span><a href="https://linkedin.com/in/sangram-haladkar-897b73179" target="_blank" rel="noopener">linkedin.com/in/sangram-haladkar-897b73179</a></div>
+        <div class="line-row"><span class="k">GitHub</span><a href="https://github.com/sangramh007" target="_blank" rel="noopener">github.com/sangramh007</a></div>
+        <div class="line-row"><span class="k">Based in</span><span class="v">India</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CODEX: plain résumé -->
+  <section id="codex" class="codex">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">Codex · Plain résumé</div>
+        <h2>The 30-second version</h2>
+        <p class="recruiter-note muted">You're in recruiter view. Switch it off at the top to play through the experience as a game.</p>
+      </div>
+      <p class="summary">Backend and data engineer with 5+ years of experience building secure, high-availability cloud platforms. Currently delivering India's bilateral trade agreement systems (India–UK CETA, India–NZ FTA) for the Government of India, serving 1.5 lakh importers and exporters. Expert in Python and in serverless, event-driven architecture on Azure (Functions, Logic Apps, API Management, Service Bus, Cosmos DB, Document Intelligence), with hands-on work on AWS and Google Cloud. Proven in secure cross-border data exchange, OAuth 2.0 and JWS-based API security, and hybrid cloud to on-premises integration for regulated, government-scale workloads.</p>
+      <div class="codex-grid">
+        <div id="codexJobs"></div>
+        <aside>
+          <div>
+            <h3>Core skills</h3>
+            <div class="chips" id="codexSkills"></div>
+          </div>
+          <div>
+            <h3>Education</h3>
+            <p>Bachelor of Engineering, Mechanical Engineering<br><span class="muted">Mumbai University · 2021</span></p>
+          </div>
+          <div>
+            <h3>Headline results</h3>
+            <p>3 days → 5 minutes declaration processing<br>99% uptime, 500 certificates/day<br>70% fewer downstream data errors<br>~25% less pipeline downtime</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Sangram Haladkar · Pipeline Quest · All bosses based on real production systems.</div>
+</footer>
+
+<script>
+(function () {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  /* ---------- Sprites ---------- */
+  function draw(canvas, rows, pal) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 16, 16);
+    for (let y = 0; y < 16; y++) {
+      const row = rows[y] || '';
+      for (let x = 0; x < 16; x++) {
+        const c = row[x] || '.';
+        if (c !== '.' && pal[c]) { ctx.fillStyle = pal[c]; ctx.fillRect(x, y, 1, 1); }
+      }
+    }
+  }
+  const HERO = {
+    rows: [
+      "......kkkk......",
+      "....kkkkkkkk....",
+      "...kkkkkkkkkk...",
+      "...kkssssssk....",
+      "...ksessssesk...",
+      "....ssssssss....",
+      ".....ssmmss.....",
+      ".....ssssss.....",
+      "...gggggggggg...",
+      "..bbbbggbbbbbs..",
+      "..sbbbbddbbbbstt",
+      "...bbbbddbbbb.tt",
+      "...bbbbbbbbbb...",
+      "....dd....dd....",
+      "....dd....dd....",
+      "...nnn....nnn..."
+    ],
+    pal: { k: '#2b1d1a', s: '#d9a066', e: '#10131f', m: '#9a4a2a', g: '#f4b740', b: '#3b5bdb', d: '#22337a', t: '#45d4bb', n: '#3a2a22' }
+  };
+  const BOSSES = [
+    { rows: [
+      "................",
+      "pppppp....pppppp",
+      "pqqqqp....pqqqqp",
+      "pppppp.l..pppppp",
+      "..pp...l....pp..",
+      "..pp..l.l...pp..",
+      "..pppppppppppp..",
+      "..pqqqqqqqqqqp..",
+      "..pqrrqqqqrrqp..",
+      "..pqrrqqqqrrqp..",
+      "..pqqqqqqqqqqp..",
+      "..pqqwwwwwwqqp..",
+      "..pqqqqqqqqqqp..",
+      "..pppppppppppp..",
+      "...l...l...l....",
+      "..l...l...l....."
+    ], pal: { p: '#8a93ad', q: '#4b5470', r: '#ef5f64', w: '#e9edf9', l: '#4aa3ff' } },
+    { rows: [
+      ".hh....hh....hh.",
+      "hrh...hrh...hrh.",
+      "hhh...hhh...hhh.",
+      ".hh....hh...hh..",
+      "..hh...hh..hh...",
+      "...hh..hh.hh....",
+      "....hhhhhhhh....",
+      "....gggggggg....",
+      "...gg......gg...",
+      "...gg......gg...",
+      "..gggggggggggg..",
+      "..gggggjjggggg..",
+      "..ggggjjjjgggg..",
+      "..gggggjjggggg..",
+      "..gggggjjggggg..",
+      "..gggggggggggg.."
+    ], pal: { h: '#4caf6a', r: '#ef5f64', g: '#c9a227', j: '#3a2a08' } },
+    { rows: [
+      "....wwwwwwww....",
+      "....wccccccw....",
+      "....wrwwwwrw....",
+      "....wccccccw....",
+      "....wwwwwwww....",
+      ".wwwwwwwwwwwwww.",
+      ".wccccwwwwccccw.",
+      ".wwwwwwwwwwwwww.",
+      ".wcccwccccwcccw.",
+      ".wwwwwwwwwwwwww.",
+      "ww.wccccccccw.ww",
+      "ww.wwwwwwwwww.ww",
+      "...wccw..wccw...",
+      "...wwww..wwww...",
+      "...wccw..wccw...",
+      "..wwwww..wwwww.."
+    ], pal: { w: '#e4dccb', c: '#8e8573', r: '#ef5f64' } },
+    { rows: [
+      ".....vvvvvv.....",
+      "...vvvvvvvvvv...",
+      "..vvvvvvvvvvvv..",
+      ".vvvxxvvvvxxvvv.",
+      ".vvxrrxvvxrrxvv.",
+      ".vvvxxvvvvxxvvv.",
+      ".vvvvvvvvvvvvvv.",
+      ".vvvvxxxxxxvvvv.",
+      ".vvvxvvvvvvxvvv.",
+      ".vvvvvvvvvvvvvv.",
+      ".vvvvvvvvvvvvvv.",
+      ".vvvvvvvvvvvvvv.",
+      ".vvvvvvvvvvvvvv.",
+      ".vv.vvv..vvv.vv.",
+      ".v...vv..vv...v.",
+      "................"
+    ], pal: { v: '#a78bfa', x: '#3b2a6b', r: '#ef5f64' } }
+  ];
+  draw(document.getElementById('heroSprite'), HERO.rows, HERO.pal);
+
+  /* ---------- Levels (experience) ---------- */
+  const LEVELS = [
+    {
+      zone: 'Data Lake Caverns', role: 'Data Engineering Analyst', co: 'Accenture', when: 'Jul 2021 – Dec 2021', short: '2021',
+      intro: 'Fresh from a mechanical engineering degree, I switched class to data engineering. Raw data from APIs, databases and cloud storage was pooling without structure, and pipelines kept breaking overnight.',
+      boss: 'The Flaky Pipeline', taunt: '"My jobs fail at 3 a.m. and nobody finds out until morning."',
+      moves: [
+        { n: 'PySpark Strike', d: 30, t: 'Designed end-to-end PySpark pipelines that use distributed computing to process large datasets efficiently.' },
+        { n: 'ETL Conduit', d: 20, t: 'Built ETL pipelines ingesting from APIs, relational databases and cloud storage into an Amazon S3 data lake and warehouse.' },
+        { n: 'Rerun it by hand', decoy: true, t: 'Tomorrow it fails again. Manual reruns never fix a flaky pipeline.' },
+        { n: 'Airflow Summon', d: 20, t: 'Orchestrated ingestion and transformation with Apache Airflow so workflows ran automatically and reliably.' },
+        { n: 'Quality Ward', d: 15, t: 'Implemented cleansing, transformation and enrichment logic, and built data models with data scientists using PySpark DataFrames and AWS Glue DataBrew.' },
+        { n: 'Watchtower', d: 15, t: 'Tuned PySpark jobs and added monitoring and alerting, cutting pipeline downtime by about 25%.' }
+      ],
+      loot: [['~25%', 'less pipeline downtime'], ['S3', 'data lake fed from APIs, RDBMS and cloud storage']],
+      tech: ['Python', 'PySpark', 'Apache Airflow', 'AWS Glue DataBrew', 'Amazon S3', 'SQL']
+    },
+    {
+      zone: 'Multi-Cloud Citadel', role: 'Python Developer', co: 'Accenture', when: 'Jan 2022 – Jan 2025', short: '2022–25',
+      intro: 'Three kingdoms (Azure, AWS and Google Cloud), and a monster that wanted every service locked to just one of them.',
+      boss: 'Vendor Lock-in Hydra', taunt: '"Every service you build belongs to one cloud forever."',
+      moves: [
+        { n: 'Event Forge', d: 20, t: 'Designed and built cloud-native microservices from scratch on Cosmos DB, Elasticsearch and Azure Service Bus for reliable event-driven communication.' },
+        { n: 'Great Migration', d: 30, t: 'Led the migration of microservices from Azure to AWS, re-architecting integrations onto DynamoDB, OpenSearch and SQS.' },
+        { n: 'Serverless Shift', d: 20, t: 'Moved containerized and VM-based services to AWS Lambda for better auto-scaling, resilience and cost efficiency.' },
+        { n: 'Single-cloud rewrite', decoy: true, t: 'The hydra grows another head. Rewriting everything for one cloud deepens the lock-in.' },
+        { n: 'GCP Expedition', d: 10, t: 'Led development of cloud-native microservices on Google Cloud Platform using GCP-managed data and messaging services.' },
+        { n: 'Portable Pipelines', d: 20, t: 'Built multi-cloud pipelines that deploy across Azure and AWS, minimizing vendor lock-in.' }
+      ],
+      loot: [['3 clouds', 'shipped on: Azure, AWS, GCP'], ['Lambda', 'VM and container services moved to serverless']],
+      tech: ['Python', 'Azure Cosmos DB', 'Elasticsearch', 'Azure Service Bus', 'AWS Lambda', 'DynamoDB', 'OpenSearch', 'AWS SQS', 'Google Cloud']
+    },
+    {
+      zone: 'CETA Fortress', role: 'Backend Developer · India–UK CETA Certificate of Origin Platform', co: 'Infosys · Government of India', when: 'Feb 2025 – Mar 2026', short: '2025–26',
+      intro: 'Customs officers verified every Origin Declaration by hand. PDFs piled up in a shared mailbox, and importers waited three days to claim duty benefits.',
+      boss: 'The 3-Day Backlog Golem', taunt: '"800 PDFs a day. Go on, read them all yourself."',
+      moves: [
+        { n: 'Mailbox Sentinel', d: 20, t: 'Automated intake with Azure Logic Apps and the Microsoft 365 (Graph) connector, routing PDF attachments from the Customs nodal mailbox to Azure Functions: 800 submissions a day with no manual triage.' },
+        { n: 'Hire more reviewers', decoy: true, t: 'The pile keeps growing. Headcount doesn\'t scale the way serverless does.' },
+        { n: 'OCR Vision', d: 25, t: 'Used Azure Document Intelligence inside 10+ Python Azure Functions to extract structured data from PDFs at 95% field-level accuracy.' },
+        { n: 'Tariff Rules Engine', d: 25, t: 'Wrote a Python rules engine that calculates CETA tariffs from goods descriptions, with 100% match accuracy against the tariff schedule.' },
+        { n: 'Serverless Legion', d: 15, t: 'Architected the serverless, event-driven platform that handles validation, extraction and tariff calculation for 150,000+ importers and exporters.' },
+        { n: 'Hybrid Bridge', d: 15, t: 'Persisted records in Cosmos DB, built a secure sync to Government of India on-premises systems, and issued a unique reference number per validated claim.' }
+      ],
+      loot: [['3 days → 5 min', 'processing per declaration'], ['150,000+', 'importers & exporters served'], ['95%', 'OCR field-level accuracy'], ['100%', 'tariff match accuracy']],
+      tech: ['Python', 'Azure Functions', 'Logic Apps', 'Document Intelligence', 'Cosmos DB', 'Microsoft Graph', 'Serverless']
+    },
+    {
+      zone: 'FTA Gateway', role: 'Backend Developer · India–NZ FTA Implementation Platform', co: 'Infosys · Government of India', when: 'Jul 2026 – Present', short: '2026–now', current: true,
+      intro: 'Origin Declarations now arrive as JSON straight from New Zealand Customs. The gateway has to let only the right clients in, stop tampered payloads and never lose a certificate.',
+      boss: 'The Tampered Payload Wraith', taunt: '"Can you tell a forged certificate from a real one?"',
+      moves: [
+        { n: 'Gatekeeper Seal', d: 25, t: 'Implemented OAuth 2.0 bearer tokens with X.509 certificate validation and APIM inbound policies (JWT validation, rate limiting, IP filtering). Unauthorized or malformed requests stop at the gateway.' },
+        { n: 'Signature Sight', d: 25, t: 'Built Python Azure Functions that verify signatures, decrypt JWS payloads and enforce JSON Schema validation, giving 70% fewer downstream data errors.' },
+        { n: 'Trust the payload', decoy: true, t: 'The wraith walks right in. Never process a submission before verifying its signature.' },
+        { n: 'Queue Shield', d: 20, t: 'Decoupled intake from processing with Service Bus queues, retries and dead-letter handling, absorbing traffic spikes with no data loss and 4 s average end-to-end time.' },
+        { n: 'Event Citadel', d: 15, t: 'Architected the high-availability, event-driven API platform on Azure API Management, Functions and Service Bus: 99% uptime at 500 certificates a day.' },
+        { n: 'Hybrid Bridge', d: 15, t: 'Stored validated records in Cosmos DB and built a secure cloud-to-on-premises sync with the Government of India database over a hybrid network.' }
+      ],
+      loot: [['99%', 'platform uptime'], ['500/day', 'certificates ingested'], ['70%', 'fewer downstream data errors'], ['4 s', 'avg end-to-end processing']],
+      tech: ['Python', 'Azure Functions', 'Azure APIM', 'OAuth 2.0', 'X.509', 'JWS', 'JSON Schema', 'Service Bus', 'Cosmos DB', 'Hybrid cloud']
+    }
+  ];
+
+  let cleared = new Set();
+  try { JSON.parse(store.get('pq-cleared') || '[]').forEach(i => cleared.add(i)); } catch (e) {}
+  const battle = LEVELS.map(() => ({ hp: 100, used: new Set(), log: [] }));
+  LEVELS.forEach((_, i) => { if (cleared.has(i)) winState(i); });
+  function winState(i) {
+    const b = battle[i]; b.hp = 0;
+    LEVELS[i].moves.forEach((m, j) => { if (!m.decoy) { b.used.add(j); b.log.push({ cls: 'hit', n: m.n, t: m.t }); } });
+    b.log.push({ cls: 'win', t: 'Boss defeated. Loot collected.' });
+  }
+  let selected = 3;
+
+  const mapEl = document.getElementById('mapNodes');
+  const panel = document.getElementById('levelPanel');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function renderMap() {
+    mapEl.innerHTML = LEVELS.map((L, i) => `
+      <button class="node${cleared.has(i) ? ' cleared' : ''}" role="tab" id="node-${i}" aria-selected="${i === selected}" aria-controls="levelPanel" data-i="${i}">
+        <span class="pin">${i + 1}</span>
+        <span class="zone">${esc(L.zone)}</span>
+        <span class="when">${esc(L.co.split(' ·')[0])} · ${esc(L.short)}</span>
+        ${L.current ? '<span class="now">CURRENT</span>' : ''}
+      </button>`).join('');
+    updateXP();
+    applySkillHighlight();
+  }
+  mapEl.addEventListener('click', e => {
+    const n = e.target.closest('.node'); if (!n) return;
+    selected = +n.dataset.i; renderMap(); renderLevel();
+  });
+
+  function updateXP() {
+    document.getElementById('xpFill').style.width = (cleared.size / 4 * 100) + '%';
+    document.getElementById('xpText').textContent = cleared.size + '/4';
+  }
+
+  function renderLevel() {
+    const i = selected, L = LEVELS[i], b = battle[i], won = b.hp <= 0;
+    panel.innerHTML = `
+      <div class="level" role="tabpanel" aria-labelledby="node-${i}">
+        <div class="lvl-info pixel-box">
+          <div class="eyebrow">Level ${i + 1} · ${esc(L.zone)}</div>
+          <div>
+            <div class="role">${esc(L.role)}</div>
+            <div class="co">${esc(L.co)} · ${esc(L.when)}</div>
+          </div>
+          <p>${esc(L.intro)}</p>
+          <div>
+            <h4 class="eyebrow" style="margin:0 0 .5rem">Loot ${won ? '· collected' : '· defeat the boss to unlock'}</h4>
+            <div class="loot${won ? '' : ' locked'}">${L.loot.map(([v, l]) => `<div><b>${won ? esc(v) : '???'}</b><span>${esc(l)}</span></div>`).join('')}</div>
+          </div>
+          <div class="chips">${L.tech.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+        </div>
+        <div class="arena pixel-box">
+          <div class="stage" id="stage">
+            <div class="fighter" id="heroF"><canvas class="sprite" width="16" height="16" id="heroC" aria-hidden="true"></canvas><span class="tag">SANGRAM</span></div>
+            <div class="boss-side">
+              <div class="boss-name">${esc(L.boss)}</div>
+              <div class="hpbar" role="progressbar" aria-label="Boss HP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${b.hp}"><i id="hpFill" style="width:${b.hp}%"></i></div>
+              <div class="hp-label num" id="hpLabel">HP ${b.hp}/100</div>
+              <div class="fighter${won ? ' defeated' : ''}" id="bossF"><canvas class="sprite" width="16" height="16" id="bossC" aria-hidden="true"></canvas></div>
+            </div>
+          </div>
+          <div class="taunt">${esc(L.boss)}: ${esc(L.taunt)}</div>
+          <div class="moves-head">
+            <span class="eyebrow">Choose a move</span>
+            <span style="display:flex;gap:.5rem;flex-wrap:wrap">
+              <button class="btn small ghost" id="autoBtn" ${won ? 'disabled' : ''}>Auto-battle</button>
+              <button class="btn small ghost" id="resetBtn">Replay</button>
+            </span>
+          </div>
+          <div class="moves" id="moves">
+            ${L.moves.map((m, j) => {
+              const used = b.used.has(j);
+              const cls = used ? (m.decoy ? ' used-miss' : ' used-hit') : '';
+              return `<button class="move${cls}" data-j="${j}" ${used || won ? 'disabled' : ''}><span class="mname">${esc(m.n)}</span><span class="mmeta">${used ? (m.decoy ? 'Missed' : 'Hit · ' + m.d + ' dmg') : '???'}</span></button>`;
+            }).join('')}
+          </div>
+          <ul class="log" id="log" aria-live="polite"></ul>
+        </div>
+      </div>`;
+    draw(document.getElementById('heroC'), HERO.rows, HERO.pal);
+    draw(document.getElementById('bossC'), BOSSES[i].rows, BOSSES[i].pal);
+    renderLog();
+    document.getElementById('moves').addEventListener('click', e => {
+      const btn = e.target.closest('.move'); if (btn && !btn.disabled) useMove(+btn.dataset.j);
+    });
+    document.getElementById('autoBtn').addEventListener('click', autoBattle);
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      battle[i] = { hp: 100, used: new Set(), log: [] };
+      cleared.delete(i); saveCleared(); renderMap(); renderLevel();
+    });
+  }
+
+  function renderLog() {
+    const b = battle[selected], log = document.getElementById('log');
+    if (!b.log.length) { log.innerHTML = '<li class="empty">Battle log is empty. Each hit reveals what I actually built.</li>'; return; }
+    log.innerHTML = b.log.slice().reverse().map(e =>
+      e.cls === 'win' ? `<li class="win">★ ${esc(e.t)}</li>` : `<li class="${e.cls}"><b>${esc(e.n)}</b>${esc(e.t)}</li>`).join('');
+  }
+
+  function floatText(host, text, miss) {
+    const f = document.createElement('span');
+    f.className = 'float' + (miss ? ' miss' : '');
+    f.textContent = text;
+    f.style.left = '40%'; f.style.top = '10%';
+    host.appendChild(f);
+    setTimeout(() => f.remove(), 900);
+  }
+  function bump(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+  function useMove(j) {
+    const i = selected, L = LEVELS[i], b = battle[i], m = L.moves[j];
+    if (b.used.has(j) || b.hp <= 0) return;
+    b.used.add(j);
+    const btn = document.querySelector(`.move[data-j="${j}"]`);
+    btn.disabled = true;
+    if (m.decoy) {
+      btn.classList.add('used-miss'); btn.querySelector('.mmeta').textContent = 'Missed';
+      b.log.push({ cls: 'miss', n: m.n + ': it\'s a trap!', t: m.t });
+      floatText(document.getElementById('heroF'), 'MISS', true);
+      bump(document.getElementById('heroF'), 'shake');
+    } else {
+      btn.classList.add('used-hit'); btn.querySelector('.mmeta').textContent = 'Hit · ' + m.d + ' dmg';
+      b.hp = Math.max(0, b.hp - m.d);
+      b.log.push({ cls: 'hit', n: m.n, t: m.t });
+      const bossF = document.getElementById('bossF');
+      floatText(bossF, '-' + m.d);
+      bump(bossF, 'shake');
+      document.getElementById('hpFill').style.width = b.hp + '%';
+      document.getElementById('hpLabel').textContent = 'HP ' + b.hp + '/100';
+      document.querySelector('.hpbar').setAttribute('aria-valuenow', b.hp);
+      if (b.hp <= 0) {
+        b.log.push({ cls: 'win', t: L.boss + ' defeated. Loot collected.' });
+        cleared.add(i); saveCleared();
+        setTimeout(() => { renderMap(); renderLevel(); }, reduced ? 0 : 650);
+        bossF.classList.add('defeated');
+      }
+    }
+    renderLog();
+  }
+
+  function autoBattle() {
+    const i = selected, L = LEVELS[i];
+    const todo = L.moves.map((m, j) => j).filter(j => !L.moves[j].decoy && !battle[i].used.has(j));
+    const ab = document.getElementById('autoBtn'); if (ab) ab.disabled = true;
+    todo.forEach((j, k) => setTimeout(() => { if (selected === i) useMove(j); }, reduced ? 0 : k * 520));
+  }
+  function saveCleared() { store.set('pq-cleared', JSON.stringify([...cleared])); }
+
+  /* ---------- Skill tree ---------- */
+  const TREE = [
+    { name: 'Data processing', c: '#f4b740', skills: [['Python', [0, 1, 2, 3]], ['PySpark', [0]], ['SQL', [0]], ['ETL / data lakes', [0]], ['Data cleansing & enrichment', [0]], ['Data modeling', [0]]] },
+    { name: 'Orchestration & automation', c: '#45d4bb', skills: [['Apache Airflow', [0]], ['Azure Logic Apps', [2]], ['Microsoft Graph', [2]], ['Monitoring & alerting', [0]]] },
+    { name: 'Azure', c: '#5b8cff', skills: [['Azure Functions', [2, 3]], ['API Management', [3]], ['Service Bus', [1, 3]], ['Cosmos DB', [1, 2, 3]], ['Document Intelligence', [2]]] },
+    { name: 'AWS & GCP', c: '#f08c3a', skills: [['AWS Lambda', [1]], ['DynamoDB', [1]], ['SQS', [1]], ['OpenSearch', [1]], ['Amazon S3', [0]], ['Glue DataBrew', [0]], ['Google Cloud', [1]], ['Elasticsearch', [1]]] },
+    { name: 'Data security', c: '#ef5f64', skills: [['OAuth 2.0', [3]], ['X.509 certificates', [3]], ['JWS / JWT', [3]], ['JSON Schema validation', [3]], ['APIM policies', [3]]] },
+    { name: 'Architecture', c: '#a78bfa', skills: [['Event-driven design', [1, 2, 3]], ['Serverless', [1, 2]], ['Microservices', [1]], ['Hybrid cloud ↔ on-prem', [2, 3]], ['Multi-cloud', [1]], ['Dead-letter & retries', [3]]] }
+  ];
+  const treeEl = document.getElementById('tree');
+  treeEl.innerHTML = TREE.map((br, bi) => `
+    <div class="branch pixel-box" style="--b:${br.c}">
+      <h3>${esc(br.name)}</h3>
+      <div class="skills">${br.skills.map(([s, lv], si) =>
+        `<button class="skill" aria-pressed="false" data-b="${bi}" data-s="${si}">${esc(s)}<span class="pips" aria-hidden="true">${lv.map(() => '<i></i>').join('')}</span></button>`).join('')}</div>
+    </div>`).join('');
+  let activeSkill = null;
+  treeEl.addEventListener('click', e => {
+    const btn = e.target.closest('.skill'); if (!btn) return;
+    const key = btn.dataset.b + ':' + btn.dataset.s;
+    activeSkill = activeSkill === key ? null : key;
+    treeEl.querySelectorAll('.skill').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.b + ':' + b.dataset.s === activeSkill)));
+    applySkillHighlight();
+  });
+  function applySkillHighlight() {
+    const out = document.getElementById('skillReadout');
+    const nodes = mapEl.querySelectorAll('.node');
+    nodes.forEach(n => n.classList.remove('lit', 'dim'));
+    if (!activeSkill) { out.innerHTML = 'Pick a skill to see where it was used.'; return; }
+    const [bi, si] = activeSkill.split(':').map(Number);
+    const [name, lv] = TREE[bi].skills[si];
+    nodes.forEach((n, i) => n.classList.add(lv.includes(i) ? 'lit' : 'dim'));
+    out.innerHTML = `<b>${esc(name)}</b> used in ${lv.map(i => `Level ${i + 1} (${esc(LEVELS[i].zone)}, ${esc(LEVELS[i].co.split(' ·')[0])})`).join(', ')}. Highlighted on the <a href="#map">world map</a>.`;
+  }
+
+  /* ---------- Quests (projects) ---------- */
+  const QUESTS = [
+    {
+      rank: 'S-rank · Live in production', title: 'Secure cross-border certificate ingestion', sub: 'India–NZ FTA · Infosys for the Government of India',
+      problem: 'New Zealand Customs sends Origin Declarations as signed JSON. India must accept only authorized senders, reject forged or malformed payloads, survive traffic spikes and land every valid record in a government database that lives on-premises.',
+      approach: [
+        'Azure APIM as the front door: OAuth 2.0 bearer tokens, X.509 certificate validation, JWT validation, rate limiting and IP filtering.',
+        'Python Azure Functions verify signatures, decrypt JWS payloads and enforce JSON Schema before anything is processed.',
+        'Service Bus queues decouple intake from processing, with retries and dead-letter handling so no certificate is lost.',
+        'Validated records persist to Cosmos DB, then sync to the Government of India database over a hybrid network.'
+      ],
+      result: [['99%', 'uptime'], ['500/day', 'certificates'], ['70%', 'fewer data errors'], ['4 s', 'avg end-to-end']],
+      stages: [['NZ Customs', 'client'], ['Azure APIM', 'gateway'], ['Verify & validate', 'Function'], ['Service Bus', 'queue'], ['Process', 'Function'], ['Cosmos DB', 'store'], ['GoI database', 'on-prem']],
+      side: ['Dead-letter queue', 'review'],
+      scen: [
+        { label: 'Send valid certificate', steps: [[0, 'ok', 'Origin Declaration (JSON) sent with OAuth 2.0 bearer token'], [1, 'ok', 'JWT valid · X.509 cert trusted · rate limit and IP filter passed'], [2, 'ok', 'JWS signature verified · payload decrypted · JSON Schema valid'], [3, 'ok', 'Enqueued on Service Bus'], [4, 'ok', 'Certificate processed'], [5, 'ok', 'Record persisted to Cosmos DB'], [6, 'ok', 'Synced to Government of India database'], [-1, 'end', 'ACCEPTED · ~4 s end-to-end']] },
+        { label: 'Unauthorized client', steps: [[0, 'ok', 'Request from an unregistered client'], [1, 'fail', '401 at the gateway: token failed JWT validation'], [-1, 'end', 'BLOCKED · backend never touched']] },
+        { label: 'Tampered payload', steps: [[0, 'ok', 'Payload altered in transit'], [1, 'ok', 'Token valid, request forwarded'], [2, 'fail', 'JWS signature mismatch: submission rejected'], [-1, 'end', 'REJECTED · nothing bad reaches downstream']] },
+        { label: 'Downstream failure', steps: [[0, 'ok', 'Valid certificate received'], [1, 'ok', 'Gateway checks passed'], [2, 'ok', 'Signature and schema valid'], [3, 'ok', 'Enqueued on Service Bus'], [4, 'warn', 'Processing fails · Service Bus retries delivery'], [4, 'warn', 'Retries exhausted'], [7, 'warn', 'Message moved to dead-letter queue for review'], [-1, 'end', 'SAFE · no data lost']] }
+      ],
+      tech: ['Azure APIM', 'Azure Functions', 'Python', 'OAuth 2.0', 'X.509', 'JWS', 'JSON Schema', 'Service Bus', 'Cosmos DB', 'Hybrid network']
+    },
+    {
+      rank: 'S-rank · 150,000+ users', title: 'Document-to-data extraction pipeline', sub: 'India–UK CETA · Infosys for the Government of India',
+      problem: 'Origin Declarations arrived as PDF attachments in a Customs mailbox, about 800 a day. Officers verified each one by hand and worked out tariffs manually, so importers waited three days to claim duty benefits.',
+      approach: [
+        'Logic Apps with the Microsoft 365 (Graph) connector watch the Customs nodal mailbox and route each PDF to Azure Functions.',
+        '10+ Python Azure Functions validate submissions and call Azure Document Intelligence to turn PDFs into structured fields.',
+        'A Python rules engine derives the CETA tariff from the goods description.',
+        'Records land in Cosmos DB and sync to on-premises government systems, with a unique reference number per validated claim.'
+      ],
+      result: [['3 d → 5 min', 'processing time'], ['800/day', 'PDFs, zero triage'], ['95%', 'OCR field accuracy'], ['100%', 'tariff match']],
+      stages: [['Customs mailbox', 'M365'], ['Logic Apps', 'Graph connector'], ['Validate', 'Function'], ['Doc Intelligence', 'OCR'], ['Tariff engine', 'Python rules'], ['Cosmos DB', 'store'], ['GoI systems', 'ref. number']],
+      race: true,
+      scen: [
+        { label: 'Process a declaration PDF', steps: [[0, 'ok', 'Declaration PDF arrives in the nodal mailbox'], [1, 'ok', 'Logic App picks up the attachment, no manual triage'], [2, 'ok', 'Submission validated'], [3, 'ok', 'Fields extracted from PDF (95% field-level accuracy)'], [4, 'ok', 'CETA tariff calculated from goods description'], [5, 'ok', 'Record persisted'], [6, 'ok', 'Synced on-prem · unique reference number issued'], [-1, 'end', 'DONE IN ~5 MIN · was 3 days by hand']] }
+      ],
+      tech: ['Logic Apps', 'Microsoft Graph', 'Azure Functions', 'Document Intelligence', 'Python', 'Cosmos DB', 'Serverless']
+    },
+    {
+      rank: 'A-rank · Data platform', title: 'PySpark data lake ETL with Airflow', sub: 'Accenture · Data engineering',
+      problem: 'Analysts and data scientists needed clean, modeled data from APIs, relational databases and cloud storage, but ingestion was scattered and failures went unnoticed.',
+      approach: [
+        'Batch ingestion from APIs, relational databases and cloud storage into an Amazon S3 data lake and warehouse.',
+        'Distributed PySpark jobs for cleansing, transformation and enrichment against business rules.',
+        'Apache Airflow DAGs orchestrate every step, so runs are automated and repeatable.',
+        'Data models built with data scientists in PySpark DataFrames and AWS Glue DataBrew; job tuning plus monitoring and alerting.'
+      ],
+      result: [['~25%', 'less downtime'], ['S3', 'lake + warehouse'], ['Airflow', 'orchestrated']],
+      stages: [['Sources', 'API · RDBMS · storage'], ['Airflow DAG', 'orchestrate'], ['PySpark ingest', 'distributed'], ['Cleanse & enrich', 'PySpark'], ['Amazon S3', 'lake / warehouse'], ['Data models', 'Glue DataBrew'], ['Monitoring', 'alerts']],
+      scen: [
+        { label: 'Run the DAG', steps: [[0, 'ok', 'Extract from APIs, RDBMS and cloud storage'], [1, 'ok', 'Airflow DAG triggered on schedule'], [2, 'ok', 'PySpark ingest across the cluster'], [3, 'ok', 'Cleansing, transformation and enrichment applied'], [4, 'ok', 'Written to the S3 data lake'], [5, 'ok', 'Models refreshed for analysts and data scientists'], [6, 'ok', 'Monitoring: all green'], [-1, 'end', 'PIPELINE COMPLETE']] },
+        { label: 'A task fails', steps: [[0, 'ok', 'Extract from sources'], [1, 'ok', 'Airflow DAG triggered'], [2, 'ok', 'PySpark ingest complete'], [3, 'fail', 'Transform task fails on a bad batch'], [6, 'warn', 'Alert fires. The team knows before stakeholders do'], [-1, 'end', 'CAUGHT EARLY · this is how downtime fell ~25%']] }
+      ],
+      tech: ['Python', 'PySpark', 'Apache Airflow', 'Amazon S3', 'AWS Glue DataBrew', 'SQL']
+    }
+  ];
+  const qEl = document.getElementById('questList');
+  qEl.innerHTML = QUESTS.map((q, qi) => `
+    <article class="quest pixel-box">
+      <div class="quest-head">
+        <div><div class="eyebrow">${esc(q.sub)}</div><h3 style="font-size:1.55rem">${esc(q.title)}</h3></div>
+        <span class="rank">${esc(q.rank)}</span>
+      </div>
+      <div class="quest-body">
+        <div class="qtext">
+          <div><h4>The challenge</h4><p>${esc(q.problem)}</p></div>
+          <div><h4>How I solved it</h4><ul>${q.approach.map(a => `<li>${esc(a)}</li>`).join('')}</ul></div>
+          <div><h4>Result</h4><div class="loot">${q.result.map(([v, l]) => `<div><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('')}</div></div>
+          <div class="chips">${q.tech.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</div>
+        </div>
+        <div class="pipe-wrap">
+          <h4>Run the pipeline</h4>
+          <div class="pipe" id="pipe-${qi}">${q.stages.map(([a, b], si) => (si ? '<span class="arrow" aria-hidden="true">→</span>' : '') + `<div class="st" data-s="${si}">${esc(a)}<small>${esc(b)}</small></div>`).join('')}</div>
+          ${q.side ? `<div class="side-path"><span>Failure path ↳</span><div class="st" data-s="7" id="side-${qi}">${esc(q.side[0])}<small>${esc(q.side[1])}</small></div></div>` : ''}
+          ${q.race ? `<div class="race" id="race-${qi}"><div class="manual"><span>By hand</span><div class="bar"><i style="width:0%"></i></div><span>3 days</span></div><div class="auto"><span>Pipeline</span><div class="bar"><i style="width:0%"></i></div><span>5 min</span></div></div>` : ''}
+          <div class="scen">${q.scen.map((s, si) => `<button class="btn small${si ? ' ghost' : ''}" data-q="${qi}" data-sc="${si}">${esc(s.label)}</button>`).join('')}</div>
+          <ul class="qlog" id="qlog-${qi}" aria-live="polite"><li>Pick a scenario to send traffic through.</li></ul>
+        </div>
+      </div>
+    </article>`).join('');
+
+  qEl.addEventListener('click', e => {
+    const btn = e.target.closest('[data-sc]'); if (!btn) return;
+    runScenario(+btn.dataset.q, +btn.dataset.sc);
+  });
+  const running = {};
+  function runScenario(qi, sci) {
+    if (running[qi]) return;
+    running[qi] = true;
+    const q = QUESTS[qi], steps = q.scen[sci].steps;
+    const card = qEl.children[qi];
+    const btns = card.querySelectorAll('[data-sc]');
+    btns.forEach(b => b.disabled = true);
+    const sts = card.querySelectorAll('.st');
+    sts.forEach(s => s.classList.remove('ok', 'fail', 'warn', 'cur'));
+    const log = document.getElementById('qlog-' + qi);
+    log.innerHTML = '';
+    const race = document.getElementById('race-' + qi);
+    if (race) {
+      race.querySelectorAll('i').forEach(i => { i.style.transition = 'none'; i.style.width = '0%'; });
+      void race.offsetWidth;
+      const total = steps.length * (reduced ? 0.1 : 0.6);
+      const m = race.querySelector('.manual i'), a = race.querySelector('.auto i');
+      m.style.transition = `width ${total}s linear`; m.style.width = '22%';
+      a.style.transition = `width ${total}s linear`; a.style.width = '100%';
+    }
+    const delay = reduced ? 60 : 600;
+    steps.forEach(([s, cls, msg], k) => setTimeout(() => {
+      sts.forEach(x => x.classList.remove('cur'));
+      if (s >= 0) {
+        const el = card.querySelector(`.st[data-s="${s}"]`);
+        if (el) { el.classList.remove('ok', 'warn', 'fail'); el.classList.add(cls, 'cur'); }
+      }
+      const li = document.createElement('li');
+      li.className = cls; li.textContent = msg;
+      log.appendChild(li); log.scrollTop = log.scrollHeight;
+      if (k === steps.length - 1) {
+        running[qi] = false; btns.forEach(b => b.disabled = false);
+        sts.forEach(x => x.classList.remove('cur'));
+      }
+    }, k * delay));
+  }
+
+  /* ---------- Codex ---------- */
+  const codexJobs = document.getElementById('codexJobs');
+  codexJobs.innerHTML = LEVELS.slice().reverse().map(L => `
+    <div class="job">
+      <div class="job-top"><h3>${esc(L.role)}</h3><span>${esc(L.when)}</span></div>
+      <div class="muted" style="font-family:var(--mono);font-size:.8rem">${esc(L.co)}</div>
+      <ul>${L.moves.filter(m => !m.decoy).map(m => `<li>${esc(m.t)}</li>`).join('')}</ul>
+    </div>`).join('');
+  const allSkills = ['Python', 'PySpark', 'SQL', 'Apache Airflow', 'Azure Functions', 'Azure APIM', 'Service Bus', 'Cosmos DB', 'Logic Apps', 'Document Intelligence', 'AWS Lambda', 'DynamoDB', 'SQS', 'OpenSearch', 'Amazon S3', 'Glue DataBrew', 'Google Cloud', 'Elasticsearch', 'OAuth 2.0', 'X.509', 'JWS', 'JSON Schema', 'Event-driven', 'Serverless', 'Microservices', 'Hybrid cloud'];
+  document.getElementById('codexSkills').innerHTML = allSkills.map(s => `<span class="chip">${esc(s)}</span>`).join('');
+
+  /* ---------- Mode, nav, contact ---------- */
+  const toggle = document.getElementById('modeToggle');
+  function setMode(on, scroll) {
+    document.body.classList.toggle('recruiter', on);
+    toggle.setAttribute('aria-pressed', String(on));
+    store.set('pq-recruiter', on ? '1' : '0');
+    if (scroll) window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+  }
+  toggle.addEventListener('click', () => setMode(!document.body.classList.contains('recruiter'), true));
+  document.getElementById('skipBtn').addEventListener('click', () => setMode(true, true));
+  document.getElementById('startBtn').addEventListener('click', () => {
+    selected = 0; renderMap(); renderLevel();
+    document.getElementById('map').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  });
+  if (location.hash === '#recruiter' || store.get('pq-recruiter') === '1') setMode(true, false);
+  window.addEventListener('hashchange', () => { if (location.hash === '#recruiter') setMode(true, true); });
+
+  document.getElementById('copyEmail').addEventListener('click', () => {
+    const txt = document.getElementById('emailText');
+    const msg = document.getElementById('copyMsg');
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents(txt); const s = getSelection(); s.removeAllRanges(); s.addRange(r); msg.textContent = 'Selected. Press Ctrl+C to copy'; };
+    try {
+      navigator.clipboard.writeText(txt.textContent).then(() => { msg.textContent = 'Copied'; }, fallback);
+    } catch (e) { fallback(); }
+  });
+
+  renderMap();
+  renderLevel();
+})();
+</script>
+</body>
+</html>
